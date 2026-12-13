@@ -1,17 +1,19 @@
 import { AnimatedTimerText } from "@/components/AnimatedDigit";
 import { StatusBarBackground } from "@/components/StatusBarBackground";
-import { getAfter30DaysDate, getBookingFromDate } from "@/constant/date";
+import { getAfter30DaysDate, getBookingFromDate, getBookingTimerDate } from "@/constant/date";
 import Images from "@/constant/image";
 import { useStatusBar } from "@/hooks/useStatusBar";
 import { FontAwesome6, MaterialCommunityIcons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import * as Brightness from "expo-brightness";
+import { router, useFocusEffect } from "expo-router";
 import { usePreventScreenCapture } from "expo-screen-capture";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const NOTCH_SIZE = 25;
-const BORDER_COLOR = '#F2AC6D';
+// const BORDER_COLOR = '#F2AC6D';
+const BORDER_COLOR = '#dadada';
 const BACKGROUND = '#F6F6F6';
 const TOTAL_TIME = 5 * 60; // 5 minutes
 
@@ -37,6 +39,78 @@ export default function Index() {
         router.push("/(tabs)/booking/upcoming");
     }
 
+    const savedBrightness = useRef<number | null>(null);
+    const isFocusedRef = useRef(false);
+
+    useFocusEffect(
+        useCallback(() => {
+            isFocusedRef.current = true;
+
+            const enableBrightness = async () => {
+                try {
+                    // Get current device brightness
+                    const currentBrightness =
+                        await Brightness.getBrightnessAsync();
+
+                    // Screen may already have been left
+                    if (!isFocusedRef.current) {
+                        return;
+                    }
+
+                    // Save original brightness
+                    savedBrightness.current = currentBrightness;
+
+                    console.log(
+                        "Original brightness:",
+                        currentBrightness
+                    );
+
+                    // Increase brightness
+                    await Brightness.setBrightnessAsync(1);
+                } catch (error) {
+                    console.log("Enable brightness error:", error);
+                }
+            };
+
+            enableBrightness();
+
+            return () => {
+                isFocusedRef.current = false;
+
+                const restoreBrightness = async () => {
+                    try {
+                        if (savedBrightness.current === null) {
+                            console.log(
+                                "No brightness value to restore"
+                            );
+                            return;
+                        }
+
+                        const brightness =
+                            savedBrightness.current;
+
+                        console.log(
+                            "Restoring brightness:",
+                            brightness
+                        );
+
+                        await Brightness.setBrightnessAsync(
+                            brightness
+                        );
+
+                        savedBrightness.current = null;
+                    } catch (error) {
+                        console.log(
+                            "Restore brightness error:",
+                            error
+                        );
+                    }
+                };
+
+                restoreBrightness();
+            };
+        }, [])
+    );
 
     return (
         <SafeAreaView>
@@ -60,7 +134,7 @@ export default function Index() {
                 }}
             >
                 <View className="p-4 bg-white" >
-                    <Text style={{ fontFamily: "app-regular" }} className="text-gray-500 text-[0.9rem]" >Thank You Rahul Singh, Happy Journey</Text>
+                    <Text style={{ fontFamily: "app-regular" }} className="text-gray-500 text-[0.9rem]" >Thank You Rahul Singh, Happy Journey !</Text>
                 </View>
 
 
@@ -77,33 +151,68 @@ export default function Index() {
                             {/* Row 1: Badge + UTS Code */}
 
                             <View style={styles.row}>
-                                <Text style={styles.utsValue}>Season Ticket</Text>
-                                <Text style={{ ...styles.utsLabel, fontSize: 14, fontFamily: 'app-bold' }}>XA74EDI00C </Text>
+                                <View>
+                                    <Text style={styles.fieldLabel}>Season Ticket</Text>
+                                    <Text style={{ ...styles.utsLabel, fontSize: 13, fontFamily: 'app-bold' }}>XA74EDI00C </Text>
+                                </View>
+                                <View className="flex-row items-center self-start rounded-full bg-green-500/10 px-3 py-1.5">
+                                    <View className="mr-2 h-2 w-2 rounded-full bg-green-500" />
+
+                                    <Text className="text-[12px] font-semibold text-green-700">
+                                        Active
+                                    </Text>
+                                </View>
                             </View>
 
                             {/* Row 3: Source — distance — Destination */}
                             <View style={styles.row}>
-                                <Text style={styles.stationText} numberOfLines={1}>
-                                    Gummidipundi
-                                </Text>
-                                <Text style={styles.distanceText}>— 63 km —</Text>
-                                <Text
-                                    style={[styles.stationText, { textAlign: 'right' }]}
-                                    numberOfLines={1}
-                                >
-                                    Guindy
-                                </Text>
-                            </View>
 
-                            {/* Row 2: Ticket Type + Booking Date */}
-                            <View style={styles.row}>
                                 <View>
-                                    <Text style={styles.fieldLabel}>Via</Text>
-                                    <Text style={styles.fieldValue}>MSB</Text>
+                                    <Text style={styles.fieldLabel}>Source</Text>
+                                    <Text style={styles.stationText} numberOfLines={1}>
+                                        Gummidipundi</Text>
                                 </View>
                                 <View style={{ alignItems: 'flex-end' }}>
-                                    <Text style={styles.fieldLabel}>Booking Date</Text>
+                                    <Text style={styles.fieldLabel}>Destination</Text>
+                                    <Text
+                                        style={[styles.stationText, { textAlign: 'right' }]}
+                                        numberOfLines={1}
+                                    >
+                                        Guindy
+                                    </Text>
+                                </View>
+                            </View>
+
+                            <View style={styles.row}>
+                                <View>
+                                    <Text style={styles.fieldLabel}>Distance</Text>
+                                    <Text style={styles.fieldValue}>63 km</Text>
+                                </View>
+                                <View style={{ alignItems: 'flex-end' }}>
+                                    <Text style={styles.fieldLabel}>Booked on</Text>
                                     <Text style={styles.fieldValue}>{bookingDate}</Text>
+                                </View>
+                            </View>
+
+                            <View style={styles.row}>
+                                <View>
+                                    <Text style={styles.fieldLabel}>Ticket Type</Text>
+                                    <Text style={styles.fieldValue}>MONTHLY</Text>
+                                </View>
+                                <View style={{ alignItems: 'flex-end' }}>
+                                    <Text style={styles.fieldLabel}>Train Types</Text>
+                                    <Text style={styles.fieldValue}>ORDINARY</Text>
+                                </View>
+                            </View>
+
+                            <View style={styles.row}>
+                                <View>
+                                    <Text style={styles.fieldLabel}>Class</Text>
+                                    <Text style={styles.fieldValue}>SECOND</Text>
+                                </View>
+                                <View style={{ alignItems: 'flex-end' }}>
+                                    <Text style={styles.fieldLabel}>Fare</Text>
+                                    <Text style={styles.fieldValue}>270.00</Text>
                                 </View>
                             </View>
 
@@ -113,21 +222,26 @@ export default function Index() {
                                     <Text style={styles.fieldValue}>{validFrom}</Text>
                                 </View>
                                 <View style={{ alignItems: 'flex-end' }}>
-                                    <Text style={styles.fieldLabel}>*Valid Till</Text>
+                                    <Text style={styles.fieldLabel}>Valid Upto</Text>
                                     <Text style={styles.fieldValue}>{validTill}</Text>
                                 </View>
                             </View>
 
-                            <View className="flex-row items-start gap-1 -mb-4">
-                                <Text style={styles.utsLabel}>MONTHLY</Text>
-                                <Text style={styles.utsLabel}>|</Text>
-                                <Text style={styles.utsLabel}>ORDINARY</Text>
-                                <Text style={styles.utsLabel}>|</Text>
-                                <Text style={styles.utsLabel}>SECOND</Text>
-                                <Text style={styles.utsLabel}>|</Text>
-                                <Text style={styles.utsLabel}>
-                                    <MaterialCommunityIcons name="currency-rupee" className="me-1" size={10} color="black" />
-                                    270.00
+                            <View className="w-full flex-row items-center justify-start rounded-xl bg-gray-100 border border-gray-200 p-3">
+                                <MaterialCommunityIcons
+                                    name="arrow-decision-outline"
+                                    size={14}
+                                    color="gray"
+                                    style={{
+                                        transform: [
+                                            { rotate: "90deg" },
+                                            { scaleY: 1.3 },
+                                        ],
+                                    }}
+                                />
+
+                                <Text className="ml-2 text-[12px] font-semibold text-black">
+                                    Via: MSB
                                 </Text>
                             </View>
                         </View>
@@ -138,7 +252,10 @@ export default function Index() {
                             <View style={[styles.notch, styles.notchLeft]} />
 
                             {/* Dashed line */}
-                            <View className='w-full border-t border-dashed border-[#F2AC6D]' />
+                            <View className="w-full items-center justify-center">
+                                <View className="w-[92%] border-t border-dashed border-[#0066fe]"
+                                    style={{ borderTopWidth: 0.8 }} />
+                            </View>
 
                             {/* Right notch */}
                             <View style={[styles.notch, styles.notchRight]} />
@@ -174,7 +291,7 @@ export default function Index() {
                     </View>
                     <View className='w-[4%] bg-[#dadadacc] z-50'></View>
                 </View>
-                <View className="m-3 flex items-center justify-center p-2 my-4 bg-red-100 rounded-2xl">
+                <View className="m-3 flex items-center justify-center p-2 my-4 bg-red-400/15 rounded-2xl">
                     <Text className="text-[red] font-[app-regular] text-[12px] -mb-0.5">Note: This ticket is non refundable. Ticket is stored</Text>
                     <Text className="text-[red] font-[app-regular] text-[12px] -mb-0.5">locally on the device. Please do not change your</Text>
                     <Text className="text-[red] font-[app-regular] text-[12px]">handset or perform fectory reset</Text>
@@ -182,7 +299,7 @@ export default function Index() {
                 <TouchableOpacity
                     activeOpacity={0.85}
                     className="bg-blue-600 rounded-full py-3 items-center mx-4"
-                    onPress={() => router.push("/un-reserved-booking/secondPage")}
+                    onPress={() => router.push("../un-reserved-booking/secondPage")}
                 >
                     <Text className="text-white text-lg font-[app-regular]">
                         Upgrade to Superfast
@@ -198,7 +315,7 @@ export default function Index() {
                     </View>
                 </View>
                 <View className="flex items-start justify-center p-4 mb-10 bg-white" >
-                    <Text className="font-[app-regular] font-bold mb-2">Do you know?</Text>
+                    <Text className="font-[app-bold] font-[16px] mb-2">Do you know?</Text>
                     <Text className="font-[app-regular] text-[gray]">IR recover only 57% of cost of travel on an</Text>
                     <Text className="font-[app-regular] text-[gray] mb-2">averge</Text>
                     <Text className="font-[app-regular] text-[gray]">This ticket is booked on a personal user ID</Text>
@@ -258,6 +375,7 @@ function TimerSection() {
 
     const progress = (TOTAL_TIME - secondsLeft) / TOTAL_TIME;
 
+    const date = getBookingTimerDate(new Date());
 
 
 
@@ -329,7 +447,7 @@ function TimerSection() {
                         Ticket Booking Date & Time
                     </Text>
                     <Text className="text-2xl font-[app-bold] text-center text-[#FFA500]">
-                        04 Jun 2023, 10:00
+                        {date}
                     </Text>
                     <Text className="text-md font-[app-regular] text-center text-[#fff]">
                         R21156
@@ -374,7 +492,7 @@ function TimerSection() {
             </View>
 
             {/* Progress Bar */}
-            <View className="w-full h-1 overflow-hidden bg-[#dadada]">
+            <View className="w-full h-1.5 overflow-hidden bg-[#dadada]">
                 <View
                     className="h-full bg-[#4fbee6] rounded-full"
                     style={{
@@ -393,7 +511,7 @@ function DiamondWatermark() {
         <View
             pointerEvents="none"
             style={[
-                StyleSheet.absoluteFillObject,
+                StyleSheet.absoluteFill,
                 {
                     opacity: 0.08,
                     overflow: "hidden",
@@ -453,7 +571,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingTop: 16,
         paddingBottom: 14,
-        gap: 14,
+        gap: 8,
     },
 
     /* ── Divider ── */
@@ -471,7 +589,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: BORDER_COLOR,
         position: 'absolute',
-        zIndex: 2,
+        zIndex: 100,
     },
     notchLeft: {
         left: -(NOTCH_SIZE / 2),
@@ -545,13 +663,13 @@ const styles = StyleSheet.create({
         fontFamily: 'app-semi-bold',
     },
     fieldLabel: {
-        color: '#A8A7AD',
+        color: '#7f7e84',
         fontSize: 13,
         fontWeight: '500',
         // letterSpacing: 1,
         // textTransform: 'uppercase',
-        marginBottom: 3,
-        fontFamily: 'app-semi-bold',
+        // marginBottom: 1,
+        // fontFamily: 'app-semi-bold',
     },
     fieldValue: {
         color: '#1a1a1a',
@@ -561,18 +679,18 @@ const styles = StyleSheet.create({
     },
     stationText: {
         color: '#000',
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: '600',
         flex: 1,
         textTransform: 'uppercase',
-        fontFamily: 'app-semi-bold',
+        // fontFamily: 'app-semi-bold',
     },
     distanceText: {
         color: '#000',
         fontSize: 11,
         fontWeight: '600',
         marginHorizontal: 4,
-        fontFamily: 'app-regular',
+        // fontFamily: 'app-regular',
     },
 });
 

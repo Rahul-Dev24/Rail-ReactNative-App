@@ -1,6 +1,6 @@
 import { getBookingDate } from '@/constant/date';
 import { LinearGradient } from 'expo-linear-gradient';
-import React from 'react';
+import { router } from 'expo-router';
 import {
     Dimensions,
     StyleSheet,
@@ -59,7 +59,7 @@ export default function TicketLayout() {
                             <TouchableOpacity
                                 style={styles.button}
                                 activeOpacity={0.7}
-                                onPress={() => console.log('View Details')}
+                                onPress={() => router.replace("../view-ticket")}
                             >
                                 <Text style={styles.buttonText}>View Details</Text>
                             </TouchableOpacity>

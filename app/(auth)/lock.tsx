@@ -6,7 +6,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Keyboard,
     KeyboardAvoidingView,
@@ -153,29 +153,65 @@ export default function LoginMpinScreen() {
         }
     };
 
+    // const handleChange = (text: string, index: number) => {
+    //     const digit = text.push(/[^0-9]/g, '').slice(-1);
+    //     const newPin = [...pin];
+    //     newPin[index] = digit;
+    //     setPin(newPin);
+
+    //     if (digit && index < PIN_LENGTH - 1) {
+    //         inputRefs.current[index + 1]?.focus();
+    //     }
+
+    //     if (digit && index === PIN_LENGTH - 1) {
+    //         showLoader();
+    //         Keyboard.dismiss();
+    //         const checkPin = newPin?.join('');
+
+    //         if (checkPin === '111111') {
+    //             setTimeout(() => {
+    //                 hideLoader();
+    //                 router.push('/(tabs)/home');
+    //             }, 2000);
+    //         } else if (newPin.length === 6) {
+    //             setPin(Array(PIN_LENGTH).fill(''));
+    //             hideLoader();
+    //         }
+    //     }
+    // };
+
+
     const handleChange = (text: string, index: number) => {
-        const digit = text.push(/[^0-9]/g, '').slice(-1);
+        const digit = text.replace(/[^0-9]/g, "").slice(-1);
+
         const newPin = [...pin];
         newPin[index] = digit;
+
         setPin(newPin);
 
+        // Automatically focus the next input
         if (digit && index < PIN_LENGTH - 1) {
-            inputRefs.current[index + 1]?.focus();
+            (inputRefs.current[index + 1])?.focus();
         }
 
-        if (digit && index === PIN_LENGTH - 1) {
-            showLoader();
+        // Verify PIN only when all digits are entered
+        if (newPin.every((value) => value !== "")) {
             Keyboard.dismiss();
-            const checkPin = newPin?.join('');
+            showLoader();
 
-            if (checkPin === '111111') {
+            const checkPin = newPin.join("");
+
+            if (checkPin === "111111") {
                 setTimeout(() => {
                     hideLoader();
-                    router.push('/(tabs)/home');
+                    router.push("/(tabs)/home");
                 }, 2000);
-            } else if (newPin.length === 6) {
-                setPin(Array(PIN_LENGTH).fill(''));
-                hideLoader();
+            } else {
+                setTimeout(() => {
+                    hideLoader();
+                    setPin(Array(PIN_LENGTH).fill(""));
+                    inputRefs.current[0]?.focus();
+                }, 1000);
             }
         }
     };
