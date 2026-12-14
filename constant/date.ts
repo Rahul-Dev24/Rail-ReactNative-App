@@ -58,19 +58,7 @@ function addDays(date: Date, days: number): Date {
 
 function addOneMonth(date: Date): Date {
     const result = new Date(date);
-    const originalDay = result.getDate();
-
-    result.setDate(1);
-    result.setMonth(result.getMonth() + 1);
-
-    const lastDay = new Date(
-        result.getFullYear(),
-        result.getMonth() + 1,
-        0
-    ).getDate();
-
-    result.setDate(Math.min(originalDay, lastDay));
-
+    result.setDate(result.getDate() + 30);
     return result;
 }
 
